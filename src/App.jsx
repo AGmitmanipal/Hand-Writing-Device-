@@ -6,6 +6,7 @@ import Buy from './components/Buy'
 import Contacts from './components/Contacts'
 import Instruct from './components/Instruct'
 import Dashboard from './pages/Dashboard'
+import Model from './components/Model'
 import './App.css'
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
        <Route path='/buy' element={<Buy />} />
        <Route path='/instruct' element={<Instruct />} />
        <Route path='/contact' element={<Contacts />} />
+       <Route path='/model' element={<Model />} />
      </Routes>
     </>
   )

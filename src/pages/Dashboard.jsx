@@ -1,8 +1,10 @@
 import React from 'react'
 import { useState } from 'react'
 import axios from 'axios'
+import { useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
+    const navigate = useNavigate()
 
     const [form, setForm] = useState({
         firstName: '',
@@ -30,6 +32,7 @@ const Dashboard = () => {
                 gender: ''
             })
             alert('All details saved!')
+            navigate('/model')
         }
         else {
             alert('Please fill all the details')
