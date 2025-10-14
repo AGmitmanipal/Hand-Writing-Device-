@@ -10,45 +10,48 @@ const Dashboard = () => {
         gender: ''
     })
 
-    const handle = (e)=>{
-        setForm(prev=>({...prev, [e.target.name]: e.target.value}))
+    const handle = (e) => {
+        setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
     }
 
-    const handleSubmit = async(e)=>{
+    const handleSubmit = async (e) => {
         e.preventDefault()
-        try{
-            const res = await axios.post('http://localhost:3000/user', form)
-            console.log('Saved:', res.data)
+        if (form.firstName && form.lastName && form.gender) {
+            try {
+                const res = await axios.post('http://localhost:3000/user', form)
+                console.log('Saved:', res.data)
+            }
+            catch (err) {
+                console.log(err)
+            }
+            setForm({
+                firstName: '',
+                lastName: '',
+                gender: ''
+            })
+            alert('All details saved!')
         }
-        catch(err){
-            console.log(err)
+        else {
+            alert('Please fill all the details')
         }
-        setForm({
-            firstName: '',
-            lastName: '',
-            gender: ''
-        })
     }
 
     return (
-        <div>
-            <form className='flex w-full flex-col items-center'>
-            <div className='flex flex-col h-screen items-center space-y-[100px] w-1/2 justify-center border-2 border-amber-950'>
-            <div className='flex flex-col h-screen items-start space-y-[100px] w-1/2 justify-center'>
-                <input type='text' name='firstName' placeholder='Enter First Name' className='p-2 border border-amber-950' value={form.firstName} onChange={handle} required/>
-                <input type='text' name='lastName' value={form.lastName} placeholder='Enter Last Name' className='p-2 border border-amber-950' onChange={handle} required/>
-                <div className='flex flex-col gap-y-2'>
-                    <p className='mb-5'>Select Your Gender</p>
-                    <label className='flex gap-x-1 items-center' htmlFor='male'><input id='male' type='radio' name='gender' checked={form.gender==='Male'} value='Male' onChange={handle}/>Male</label>
-                    <label className='flex gap-x-1 items-center' htmlFor='female'><input id='female' type='radio' name='gender' value='Female' checked={form.gender==='Female'} onChange={handle}/>Female</label>
-                    <label className='flex gap-x-1 items-center' htmlFor='other'><input id='other' type='radio' name='gender' value='Other' checked={form.gender==='Other'} onChange={handle}/>Other</label>
+
+        <div className='h-screen min-h-screen bg-linear-to-r from-purple-800 to-blue-400 w-screen flex flex-col items-center space-y-[100px] justify-center relative top-15 pt-[50px] p-5 '>
+            <div className='flex flex-col p-5 gap-y-10 border-4 border-yellow-300 rounded bg-blue-400 sm:w-lg w-auto '>
+                <input type='text' name='firstName' placeholder='Enter First Name' className='p-2 border border-amber-300 text-blue-100 rounded font-bold' value={form.firstName} onChange={handle} required />
+                <input type='text' name='lastName' value={form.lastName} placeholder='Enter Last Name' className='p-2 border border-amber-300 font-bold rounded text-blue-100' onChange={handle} required />
+                <div className='flex flex-col gap-y-2 justify-self-start'>
+                    <p className='mb-5 text-blue-100 font-bold'>Select Your Gender</p>
+                    <label className='flex gap-x-1 items-center font-bold text-blue-100' htmlFor='male'><input id='male' type='radio' name='gender' checked={form.gender === 'Male'} value='Male' onChange={handle} />Male</label>
+                    <label className='flex gap-x-1 items-center font-bold text-blue-100' htmlFor='female'><input id='female' type='radio' name='gender' value='Female' checked={form.gender === 'Female'} onChange={handle} />Female</label>
+                    <label className='flex gap-x-1 items-center font-bold text-blue-100' htmlFor='other'><input id='other' type='radio' name='gender' value='Other' checked={form.gender === 'Other'} onChange={handle} />Other</label>
                 </div>
-                <button type='submit' onClick={handleSubmit}>Submit</button>
             </div>
-            </div>
-                
-            </form>
+            <button className='border-2 border-amber-300 bg-blue-600 p-2 text-blue-400 rounded-full font-bold hover:scale-110 sm:w-lg hover:text-amber-300 transition-all duration-100 w-auto' type='submit' onClick={handleSubmit}>Try It Now!</button>
         </div>
+
     )
 }
 
