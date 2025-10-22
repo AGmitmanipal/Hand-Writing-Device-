@@ -11,46 +11,47 @@ const Model = () => {
   });
 
   const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Handle input change
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setResult(null);
+    setError(null);
 
     try {
-      const response = await fetch("http://127.0.0.1:5000/predict", {
+      const response = await fetch("http://localhost:5000/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ax: parseFloat(formData.ax),
-          ay: parseFloat(formData.ay),
-          az: parseFloat(formData.az),
-          gx: parseFloat(formData.gx),
-          gy: parseFloat(formData.gy),
-          gz: parseFloat(formData.gz),
-        }),
+        body: JSON.stringify(
+          Object.fromEntries(
+            Object.entries(formData).map(([k, v]) => [k, parseFloat(v) || 0])
+          )
+        ),
       });
 
       const data = await response.json();
-      setResult(data.ability_score);
-    } catch (error) {
-      console.error("Error:", error);
-      setResult("Error fetching prediction");
+      if (response.ok) {
+        setResult(data.ability_score);
+      } else {
+        setError(data.error || "Prediction failed");
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Network error: Could not reach server");
     }
 
     setLoading(false);
   };
 
   return (
-    <div className="relative top-[55px] pt-[50px] flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-900 to-blue-500 p-6 text-white">
-      <h1 className="text-3xl font-bold mb-6">Ability Score Predictor</h1>
+    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-900 to-blue-500 p-6 text-white relative top-15">
+      <h1 className="text-3xl font-bold mb-6 text-center">Ability Score Predictor</h1>
 
       <form
         onSubmit={handleSubmit}
@@ -62,11 +63,14 @@ const Model = () => {
 
         {["ax", "ay", "az", "gx", "gy", "gz"].map((field) => (
           <div key={field} className="mb-4">
-            <label className="block font-medium mb-1 uppercase">{field}</label>
+            <label htmlFor={field} className="block font-medium mb-1 uppercase">
+              {field}
+            </label>
             <input
               type="number"
               step="any"
               name={field}
+              id={field}
               value={formData[field]}
               onChange={handleChange}
               required
@@ -77,17 +81,23 @@ const Model = () => {
 
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition-all"
           disabled={loading}
+          className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition-all"
         >
           {loading ? "Predicting..." : "Predict"}
         </button>
       </form>
 
-      {result && (
+      {result !== null && (
         <div className="mt-6 bg-white text-blue-800 rounded-xl shadow-lg p-4 w-full max-w-sm text-center">
           <h3 className="text-xl font-semibold">Predicted Ability Score</h3>
           <p className="text-3xl font-bold mt-2">{result}</p>
+        </div>
+      )}
+
+      {error && (
+        <div className="mt-6 bg-red-200 text-red-800 rounded-xl shadow-lg p-4 w-full max-w-sm text-center">
+          <p>{error}</p>
         </div>
       )}
     </div>
@@ -95,3 +105,4 @@ const Model = () => {
 };
 
 export default Model;
+
