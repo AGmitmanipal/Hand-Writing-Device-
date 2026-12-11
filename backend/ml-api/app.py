@@ -1,5 +1,5 @@
-import logging
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -15,6 +15,7 @@ ARTIFACT_DIR = REPOSITORY_DIR / "models" / "current"
 ALLOWED_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 CORS(app, origins=[ALLOWED_ORIGIN])
 logging.basicConfig(level=logging.INFO)
 
@@ -30,13 +31,19 @@ except Exception as exc:
 
 REQUIRED_KEYS = ("ax", "ay", "az", "gx", "gy", "gz")
 
+
+def model_ready():
+    return model is not None and scaler is not None and metadata is not None
+
+
 @app.route("/health", methods=["GET"])
 def health():
     return jsonify({
-        "status": "ok" if model is not None and scaler is not None else "degraded",
+        "status": "ok" if model_ready() else "degraded",
         "model_loaded": model is not None,
         "scaler_loaded": scaler is not None,
-    }), 200 if model is not None and scaler is not None else 503
+        "metadata_loaded": metadata is not None,
+    }), 200 if model_ready() else 503
 
 
 @app.route("/model", methods=["GET"])
@@ -51,8 +58,8 @@ def predict():
     start_time = time.perf_counter()
     try:
         data = request.get_json(silent=True)
-        if not data:
-            return jsonify({"error": "No input data provided"}), 400
+        if not isinstance(data, dict):
+            return jsonify({"error": "Request body must be a JSON object"}), 400
 
         missing_keys = [key for key in REQUIRED_KEYS if key not in data]
         if missing_keys:
@@ -61,13 +68,29 @@ def predict():
         if model is None or scaler is None:
             return jsonify({"error": "Prediction service is unavailable"}), 503
 
-        try:
-            inputs = np.array([[float(data[key]) for key in REQUIRED_KEYS]], dtype=float)
-        except (TypeError, ValueError):
-            return jsonify({"error": "All sensor values must be valid numbers"}), 400
+        raw_values = [data[key] for key in REQUIRED_KEYS]
+        invalid_fields = [
+            key
+            for key, value in zip(REQUIRED_KEYS, raw_values)
+            if isinstance(value, bool) or not isinstance(value, (int, float))
+        ]
+        if invalid_fields:
+            return jsonify({
+                "error": f"Sensor values must be JSON numbers: {invalid_fields}"
+            }), 400
 
-        if not np.isfinite(inputs).all():
-            return jsonify({"error": "Sensor values must be finite numbers"}), 400
+        try:
+            inputs = np.array([[float(value) for value in raw_values]], dtype=float)
+        except (OverflowError, TypeError, ValueError):
+            return jsonify({"error": "All sensor values must be finite numbers"}), 400
+
+        non_finite_fields = [
+            key for key, value in zip(REQUIRED_KEYS, inputs[0]) if not np.isfinite(value)
+        ]
+        if non_finite_fields:
+            return jsonify({
+                "error": f"Sensor values must be finite numbers: {non_finite_fields}"
+            }), 400
 
         scaled_inputs = scaler.transform(inputs)
         prediction = float(model.predict(scaled_inputs)[0])
@@ -76,7 +99,11 @@ def predict():
         elapsed = time.perf_counter() - start_time
         logging.info("Prediction: %.2f, Time: %.4fs", ability_score, elapsed)
 
-        return jsonify({"ability_score": ability_score, "time_taken": round(elapsed, 4)})
+        return jsonify({
+            "ability_score": ability_score,
+            "score_type": "synthetic_proxy_score",
+            "time_taken": round(elapsed, 4),
+        })
 
     except Exception:
         logging.exception("Prediction request failed")

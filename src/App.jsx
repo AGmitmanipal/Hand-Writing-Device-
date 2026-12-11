@@ -7,7 +7,6 @@ import Instruct from './components/Instruct'
 import Dashboard from './pages/Dashboard'
 import Model from './components/Model'
 import './App.css'
-import { Link } from 'react-router-dom'
 
 function App() {
 

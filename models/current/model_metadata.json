@@ -35,12 +35,59 @@
     "gz"
   ],
   "target_column": "probability_of_writing",
-  "target_unit": "probability_scaled_to_0_100",
+  "target_unit": "synthetic_proxy_target_fraction_0_to_1",
+  "api_output_scale": "synthetic_proxy_score_0_to_100",
   "metrics": {
-    "r2": 0.7505597754826906,
-    "mae": 0.04719707596137804,
-    "rmse": 0.05910297724621213
+    "holdout": {
+      "random_forest": {
+        "r2": 0.7505597754826906,
+        "mae": 0.04719707596137804,
+        "rmse": 0.05910297724621213
+      },
+      "training_mean_baseline": {
+        "r2": -0.011607426115534336,
+        "mae": 0.09597984744127024,
+        "rmse": 0.11902333600005091
+      }
+    },
+    "training_cross_validation": {
+      "folds": 5,
+      "random_forest": {
+        "r2": {
+          "mean": 0.7436370422733672,
+          "std": 0.025241644883120893
+        },
+        "mae": {
+          "mean": 0.049328216366914424,
+          "std": 0.0018648600528813487
+        },
+        "rmse": {
+          "mean": 0.061276323330398154,
+          "std": 0.002663262665342512
+        }
+      },
+      "training_mean_baseline": {
+        "r2": {
+          "mean": -0.008004063982537524,
+          "std": 0.007119201499925681
+        },
+        "mae": {
+          "mean": 0.09750769259787091,
+          "std": 0.003666510488886534
+        },
+        "rmse": {
+          "mean": 0.12175996615391937,
+          "std": 0.004425346880793733
+        }
+      }
+    }
   },
+  "baseline": {
+    "model_type": "DummyRegressor",
+    "strategy": "mean",
+    "description": "Predicts the mean target value from the training partition."
+  },
+  "cross_validation_note": "Cross-validation uses only the training partition; the scaler is fitted inside each fold. These results describe synthetic data only.",
   "runtime": {
     "python": "3.11.0",
     "numpy": "2.4.6",

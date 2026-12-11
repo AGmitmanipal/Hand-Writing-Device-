@@ -1,131 +1,172 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react"
 
-const FIELDS = ["ax", "ay", "az", "gx", "gy", "gz"];
+const FIELDS = ["ax", "ay", "az", "gx", "gy", "gz"]
+const FIELD_LABELS = {
+  ax: "Accelerometer X (ax)",
+  ay: "Accelerometer Y (ay)",
+  az: "Accelerometer Z (az)",
+  gx: "Gyroscope X (gx)",
+  gy: "Gyroscope Y (gy)",
+  gz: "Gyroscope Z (gz)",
+}
+const EMPTY_FORM = Object.fromEntries(FIELDS.map(field => [field, ""]))
+const ML_API_URL = import.meta.env.VITE_ML_API_URL || "http://localhost:5000"
 
 const Model = () => {
-  const [formData, setFormData] = useState(
-    FIELDS.reduce((acc, field) => ({ ...acc, [field]: "" }), {})
-  );
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [modelInfo, setModelInfo] = useState(null);
+  const [formData, setFormData] = useState(EMPTY_FORM)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [modelInfo, setModelInfo] = useState(null)
+  const [modelStatus, setModelStatus] = useState("loading")
 
   useEffect(() => {
-    const apiUrl = import.meta.env.VITE_ML_API_URL || "http://localhost:5000";
-    fetch(`${apiUrl}/model`)
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => setModelInfo(data))
-      .catch(() => setModelInfo(null));
-  }, []);
+    let active = true
+    fetch(`${ML_API_URL}/model`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`Model details returned HTTP ${response.status}`)
+        }
+        return response.json()
+      })
+      .then(data => {
+        if (active) {
+          setModelInfo(data)
+          setModelStatus("available")
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setModelStatus("unavailable")
+        }
+      })
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (error) setError(null); // clear error when user types
-  };
+    return () => {
+      active = false
+    }
+  }, [])
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setResult(null);
-    setError(null);
+  const handleChange = (event) => {
+    setFormData(previous => ({ ...previous, [event.target.name]: event.target.value }))
+    setError("")
+  }
 
-    // Prepare payload: convert to float
-    const payload = {};
-    for (let key of FIELDS) {
-      const value = formData[key].trim();
-      if (value === "") {
-        setError(`Field ${key} cannot be empty`);
-        setLoading(false);
-        return;
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setError("")
+    setResult(null)
+
+    const payload = {}
+    for (const field of FIELDS) {
+      const value = formData[field].trim()
+      if (!value) {
+        setError(`${FIELD_LABELS[field]} is required.`)
+        return
       }
-      const number = parseFloat(value);
-      if (isNaN(number)) {
-        setError(`Field ${key} must be a valid number`);
-        setLoading(false);
-        return;
+
+      const number = Number(value)
+      if (!Number.isFinite(number)) {
+        setError(`${FIELD_LABELS[field]} must be a finite number.`)
+        return
       }
-      payload[key] = number;
+      payload[field] = number
     }
 
+    setLoading(true)
     try {
-      const apiUrl = import.meta.env.VITE_ML_API_URL || "http://localhost:5000";
-      const response = await fetch(`${apiUrl}/predict`, {
+      const response = await fetch(`${ML_API_URL}/predict`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
-      });
+      })
+      const data = await response.json().catch(() => ({}))
 
-      const data = await response.json();
-
-      if (response.ok) {
-        setResult(data.ability_score.toFixed(2));
-      } else {
-        setError(data.error || "Prediction failed");
+      if (!response.ok) {
+        setError(data.error || `Prediction request failed (HTTP ${response.status}).`)
+        return
       }
-    } catch (err) {
-      console.error(err);
-      setError("Network error: Could not reach server");
-    }
+      if (typeof data.ability_score !== "number" || !Number.isFinite(data.ability_score)) {
+        setError("The prediction service returned an invalid response.")
+        return
+      }
 
-    setLoading(false);
-  };
+      setResult(data.ability_score)
+    } catch {
+      setError("Could not reach the prediction service. Check that the ML API is running.")
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
-    <div className="pt-20 flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-900 to-blue-500 p-6 text-white">
-      <h1 className="text-3xl font-bold mb-6 text-center">Ability Score Predictor</h1>
-      {modelInfo?.data_provenance?.synthetic && (
-        <p className="mb-6 max-w-2xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm text-amber-900">
-          Demo model: trained on synthetic proxy data and not clinically validated.
-        </p>
-      )}
+    <main className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-4 pb-12 pt-24 text-white sm:px-6">
+      <section className="mx-auto max-w-2xl">
+        <header className="mb-6 text-center">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-cyan-200">Interactive software demo</p>
+          <h1 className="text-3xl font-bold sm:text-4xl">Sensor feature score</h1>
+          <p className="mt-3 text-blue-100">
+            Enter six numeric sensor features to request a prediction from the ML API.
+            Values are entered manually; physical sensor capture is not implemented.
+          </p>
+        </header>
 
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white text-gray-800 rounded-2xl p-8 shadow-2xl w-full max-w-md"
-      >
-        <h2 className="text-xl font-semibold mb-4 text-center">Enter Sensor Values</h2>
+        <aside className="mb-6 rounded-xl border border-amber-300/70 bg-amber-50 p-4 text-sm text-amber-950" role="note">
+          <strong>Prototype limitation:</strong> The model was trained on synthetic proxy data.
+          Its 0–100 output is not a validated measure of writing ability, injury risk, or clinical probability.
+          Do not use it for medical decisions.
+          <p className="mt-2" aria-live="polite">
+            {modelStatus === "loading" && "Checking model details…"}
+            {modelStatus === "available" && `Model details loaded (${modelInfo.training_rows} synthetic rows).`}
+            {modelStatus === "unavailable" && "Model details are unavailable; the ML service may be offline."}
+          </p>
+        </aside>
 
-        {FIELDS.map((field) => (
-          <div key={field} className="mb-4">
-            <label htmlFor={field} className="block font-medium mb-1 uppercase">
-              {field}
-            </label>
-            <input
-              type="number"
-              step="any"
-              name={field}
-              id={field}
-              value={formData[field]}
-              onChange={handleChange}
-              className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+        <form onSubmit={handleSubmit} noValidate className="rounded-2xl bg-white p-6 text-slate-900 shadow-2xl sm:p-8">
+          <h2 className="mb-1 text-xl font-semibold">Enter sensor features</h2>
+          <p className="mb-6 text-sm text-slate-600">Use numeric values from a dataset. The prototype does not connect to a device.</p>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {FIELDS.map(field => (
+              <div key={field}>
+                <label htmlFor={field} className="mb-1 block text-sm font-medium text-slate-800">
+                  {FIELD_LABELS[field]}
+                </label>
+                <input
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  name={field}
+                  id={field}
+                  value={formData[field]}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(error && error.startsWith(FIELD_LABELS[field]))}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                />
+              </div>
+            ))}
           </div>
-        ))}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition-all"
-        >
-          {loading ? "Predicting..." : "Predict"}
-        </button>
-      </form>
+          {error && <p className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
 
-      {result && (
-        <div className="mt-6 bg-white text-blue-800 rounded-xl shadow-lg p-4 w-full max-w-sm text-center">
-          <h3 className="text-xl font-semibold">Predicted Ability Score</h3>
-          <p className="text-3xl font-bold mt-2">{result}</p>
-        </div>
-      )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-6 w-full rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Requesting prediction…" : "Run demo prediction"}
+          </button>
+        </form>
 
-      {error && (
-        <div className="mt-6 bg-red-200 text-red-800 rounded-xl shadow-lg p-4 w-full max-w-sm text-center">
-          <p>{error}</p>
-        </div>
-      )}
-    </div>
-  );
-};
+        {result !== null && (
+          <section className="mt-6 rounded-2xl border border-cyan-200 bg-white p-6 text-center text-slate-900 shadow-xl" role="status">
+            <h2 className="text-lg font-semibold">Synthetic proxy score</h2>
+            <p className="mt-2 text-4xl font-bold text-blue-800">{result.toFixed(2)} <span className="text-xl">/ 100</span></p>
+            <p className="mt-2 text-sm text-slate-600">Demo output only. This is not a clinical or real-world probability.</p>
+          </section>
+        )}
+      </section>
+    </main>
+  )
+}
 
-export default Model;
+export default Model

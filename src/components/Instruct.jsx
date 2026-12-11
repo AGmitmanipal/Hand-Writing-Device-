@@ -1,50 +1,38 @@
-import React from "react";
-
 const Instruct = () => {
   return (
-    <div className="pt-15 min-h-screen bg-gradient-to-br from-blue-50 to-purple-100 flex flex-col items-center p-6">
-      
-      <header className="w-full bg-blue-600 text-white py-6 shadow-md text-center">
-        <h1 className="text-3xl font-bold">How to Use the Device</h1>
-      </header>
+    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-100 px-5 pb-12 pt-28">
+      <section className="mx-auto max-w-3xl">
+        <header className="rounded-2xl bg-blue-800 p-6 text-white shadow-lg">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-200">Manual demo workflow</p>
+          <h1 className="mt-2 text-3xl font-bold">Run the software prototype</h1>
+          <p className="mt-3 text-blue-100">There is no physical sensor connection in the current implementation.</p>
+        </header>
 
-      <main className="max-w-4xl mt-10 space-y-10">
-        <section className="bg-white rounded-xl shadow-lg p-8">
-          <h2 className="text-2xl font-semibold mb-4">1. Setup</h2>
-          <p className="text-gray-700">
-            Connect your device to the computer or tablet using the provided cable. Ensure drivers are installed and the device is calibrated.
-          </p>
-        </section>
+        <ol className="mt-6 space-y-4">
+          <li className="rounded-xl bg-white p-5 shadow">
+            <h2 className="font-semibold text-slate-900">1. Start the services</h2>
+            <p className="mt-1 text-slate-700">Follow the README to start MongoDB, the Express user API, the Flask ML API, and the Vite frontend.</p>
+          </li>
+          <li className="rounded-xl bg-white p-5 shadow">
+            <h2 className="font-semibold text-slate-900">2. Enter participant details</h2>
+            <p className="mt-1 text-slate-700">The demo sends these details to the user API, which stores them in MongoDB.</p>
+          </li>
+          <li className="rounded-xl bg-white p-5 shadow">
+            <h2 className="font-semibold text-slate-900">3. Enter six feature values manually</h2>
+            <p className="mt-1 text-slate-700">Provide numeric values for accelerometer X/Y/Z and gyroscope X/Y/Z. The form does not read a device or assign physical units.</p>
+          </li>
+          <li className="rounded-xl bg-white p-5 shadow">
+            <h2 className="font-semibold text-slate-900">4. Review the demo output</h2>
+            <p className="mt-1 text-slate-700">The Flask API returns a synthetic proxy score. It is not a measure of an individual’s writing ability or health.</p>
+          </li>
+        </ol>
 
-        <section className="bg-white rounded-xl shadow-lg p-8">
-          <h2 className="text-2xl font-semibold mb-4">2. Performing the Test</h2>
-          <p className="text-gray-700">
-            Write naturally on the device surface. The device measures handwriting patterns, pressure, speed, and tremors to generate an ability score.
-          </p>
-        </section>
+        <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+          Do not use this prototype or its score for diagnosis, treatment, injury assessment, or other medical decisions.
+        </p>
+      </section>
+    </main>
+  )
+}
 
-        <section className="bg-white rounded-xl shadow-lg p-8">
-          <h2 className="text-2xl font-semibold mb-4">3. Understanding Results</h2>
-          <p className="text-gray-700">
-            The device predicts the likelihood of hand injuries based on your handwriting ability score. Use the insights for medical assessment or rehabilitation planning.
-          </p>
-        </section>
-
-        <section className="bg-white rounded-xl shadow-lg p-8">
-          <h2 className="text-2xl font-semibold mb-4">4. Tips for Accurate Results</h2>
-          <ul className="list-disc list-inside text-gray-700 space-y-2">
-            <li>Write in a relaxed, natural posture to avoid skewed results.</li>
-            <li>Ensure the device surface is clean and responsive.</li>
-            <li>Repeat tests regularly to track rehabilitation progress.</li>
-          </ul>
-        </section>
-      </main>
-
-      <footer className="mt-16 text-gray-600 text-center">
-        &copy; 2025 Handwriting Device. All rights reserved.
-      </footer>
-    </div>
-  );
-};
-
-export default Instruct;
+export default Instruct

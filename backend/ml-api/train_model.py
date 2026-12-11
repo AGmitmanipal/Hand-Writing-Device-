@@ -5,12 +5,15 @@ from pathlib import Path
 
 import joblib
 import numpy
+import numpy as np
 import pandas as pd
 import scipy
 import sklearn
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.dummy import DummyRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import KFold, cross_validate, train_test_split
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
@@ -22,13 +25,48 @@ FEATURE_COLUMNS = ["ax", "ay", "az", "gx", "gy", "gz"]
 TARGET_COLUMN = "probability_of_writing"
 TEST_SIZE = 0.2
 RANDOM_STATE = 42
+CV_FOLDS = 5
 
 
-def load_and_validate_data():
-    if not DATA_PATH.exists():
-        raise FileNotFoundError(f"Training dataset not found: {DATA_PATH}")
+def regression_metrics(y_true, predictions):
+    return {
+        "r2": float(r2_score(y_true, predictions)),
+        "mae": float(mean_absolute_error(y_true, predictions)),
+        "rmse": float(mean_squared_error(y_true, predictions) ** 0.5),
+    }
 
-    data = pd.read_csv(DATA_PATH)
+
+def cross_validation_metrics(estimator, features, target, folds):
+    scores = cross_validate(
+        estimator,
+        features,
+        target,
+        cv=folds,
+        scoring={
+            "r2": "r2",
+            "mae": "neg_mean_absolute_error",
+            "rmse": "neg_root_mean_squared_error",
+        },
+        n_jobs=1,
+    )
+    return {
+        metric: {
+            "mean": float(np.mean(values)),
+            "std": float(np.std(values)),
+        }
+        for metric, values in (
+            ("r2", scores["test_r2"]),
+            ("mae", -scores["test_mae"]),
+            ("rmse", -scores["test_rmse"]),
+        )
+    }
+
+
+def load_and_validate_data(data_path=DATA_PATH):
+    if not data_path.exists():
+        raise FileNotFoundError(f"Training dataset not found: {data_path}")
+
+    data = pd.read_csv(data_path)
     missing_columns = [
         column
         for column in FEATURE_COLUMNS + [TARGET_COLUMN]
@@ -53,8 +91,8 @@ def load_and_validate_data():
     return data
 
 
-def train():
-    data = load_and_validate_data()
+def train(data_path=DATA_PATH, artifact_dir=ARTIFACT_DIR):
+    data = load_and_validate_data(data_path)
     X = data[FEATURE_COLUMNS]
     y = data[TARGET_COLUMN]
 
@@ -65,28 +103,34 @@ def train():
         random_state=RANDOM_STATE,
     )
 
+    X_train_values = X_train.to_numpy(dtype=float)
+    X_test_values = X_test.to_numpy(dtype=float)
+
     scaler = StandardScaler()
-    X_train_scaled = scaler.fit_transform(X_train)
-    X_test_scaled = scaler.transform(X_test)
+    X_train_scaled = scaler.fit_transform(X_train_values)
+    X_test_scaled = scaler.transform(X_test_values)
 
     model = RandomForestRegressor(n_estimators=150, random_state=RANDOM_STATE)
     model.fit(X_train_scaled, y_train)
 
-    predictions = model.predict(X_test_scaled)
-    metrics = {
-        "r2": float(r2_score(y_test, predictions)),
-        "mae": float(mean_absolute_error(y_test, predictions)),
-        "rmse": float(mean_squared_error(y_test, predictions) ** 0.5),
-    }
+    random_forest_predictions = model.predict(X_test_scaled)
+    baseline_predictions = np.full(len(y_test), float(y_train.mean()))
+    folds = KFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+    forest_pipeline = make_pipeline(
+        StandardScaler(),
+        RandomForestRegressor(n_estimators=150, random_state=RANDOM_STATE),
+    )
+    baseline = DummyRegressor(strategy="mean")
+    training_cv_features = X_train_values
 
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump(model, ARTIFACT_DIR / "model.pkl")
-    joblib.dump(scaler, ARTIFACT_DIR / "scaler.pkl")
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, artifact_dir / "model.pkl")
+    joblib.dump(scaler, artifact_dir / "scaler.pkl")
 
     metadata = {
         "model_type": "RandomForestRegressor",
         "model_parameters": model.get_params(),
-        "training_dataset": str(DATA_PATH.relative_to(REPOSITORY_DIR)),
+        "training_dataset": str(data_path.relative_to(REPOSITORY_DIR)),
         "training_rows": int(len(data)),
         "training_rows_used": int(len(X_train)),
         "test_rows_used": int(len(X_test)),
@@ -94,8 +138,32 @@ def train():
         "random_state": RANDOM_STATE,
         "feature_columns": FEATURE_COLUMNS,
         "target_column": TARGET_COLUMN,
-        "target_unit": "probability_scaled_to_0_100",
-        "metrics": metrics,
+        "target_unit": "synthetic_proxy_target_fraction_0_to_1",
+        "api_output_scale": "synthetic_proxy_score_0_to_100",
+        "metrics": {
+            "holdout": {
+                "random_forest": regression_metrics(y_test, random_forest_predictions),
+                "training_mean_baseline": regression_metrics(y_test, baseline_predictions),
+            },
+            "training_cross_validation": {
+                "folds": CV_FOLDS,
+                "random_forest": cross_validation_metrics(
+                    forest_pipeline, training_cv_features, y_train, folds
+                ),
+                "training_mean_baseline": cross_validation_metrics(
+                    baseline, training_cv_features, y_train, folds
+                ),
+            },
+        },
+        "baseline": {
+            "model_type": "DummyRegressor",
+            "strategy": "mean",
+            "description": "Predicts the mean target value from the training partition.",
+        },
+        "cross_validation_note": (
+            "Cross-validation uses only the training partition; the scaler is fitted "
+            "inside each fold. These results describe synthetic data only."
+        ),
         "runtime": {
             "python": platform.python_version(),
             "numpy": numpy.__version__,
@@ -109,7 +177,7 @@ def train():
             "warning": "Demo-only proxy. Not for medical use.",
         },
     }
-    (ARTIFACT_DIR / "model_metadata.json").write_text(
+    (artifact_dir / "model_metadata.json").write_text(
         json.dumps(metadata, indent=2),
         encoding="utf-8",
     )

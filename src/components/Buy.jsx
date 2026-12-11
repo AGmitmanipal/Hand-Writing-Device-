@@ -1,46 +1,29 @@
-import React from "react";
-
 const Buy = () => {
   return (
-    <div className="pt-15 min-h-screen bg-gradient-to-br from-blue-50 to-purple-100 flex flex-col items-center p-6">
-      
-      <header className="w-full bg-blue-600 text-white py-6 shadow-md text-center">
-        <h1 className="text-3xl font-bold">Purchase the Handwriting Assessment Device</h1>
-      </header>
+    <main className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-100 px-5 pb-12 pt-28">
+      <section className="mx-auto max-w-3xl rounded-2xl bg-white p-7 shadow-lg sm:p-10">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-blue-700">Project status</p>
+        <h1 className="mt-2 text-3xl font-bold text-slate-950">Prototype, not a product</h1>
+        <p className="mt-4 leading-relaxed text-slate-700">
+          This repository demonstrates a software workflow. It does not offer a physical device for sale,
+          a clinical service, or integration with hospital systems.
+        </p>
+        <h2 className="mt-8 text-xl font-semibold text-slate-900">Implemented in this repository</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-6 text-slate-700">
+          <li>React frontend for participant details and manual sensor-value entry.</li>
+          <li>Express/MongoDB API for saving participant details.</li>
+          <li>Flask API for inference with a scikit-learn model trained on synthetic data.</li>
+          <li>Model metadata and a reproducible training script.</li>
+        </ul>
+        <h2 className="mt-8 text-xl font-semibold text-slate-900">Not implemented</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-6 text-slate-700">
+          <li>Physical sensor capture, calibration, or hardware drivers.</li>
+          <li>Clinical validation, diagnosis, injury prediction, or treatment guidance.</li>
+          <li>Commercial ordering, patient tracking, or hospital-system integration.</li>
+        </ul>
+      </section>
+    </main>
+  )
+}
 
-      <main className="max-w-4xl mt-10 space-y-10">
-        <section className="bg-white rounded-xl shadow-lg p-8 text-center">
-          <h2 className="text-2xl font-semibold mb-4">Device Overview</h2>
-          <p className="text-gray-700 mb-4">
-            Accurately predicts hand injuries using handwriting ability scores. Ideal for clinics, hospitals, and rehabilitation centers.
-          </p>
-          <p className="text-xl font-bold text-blue-600">₹1999</p>
-        </section>
-
-        <section className="bg-white rounded-xl shadow-lg p-8">
-          <h2 className="text-2xl font-semibold mb-6 text-center">Why Choose This Device?</h2>
-          <ul className="list-disc list-inside space-y-3 text-gray-700 max-w-xl mx-auto">
-            <li>Clinical-grade handwriting analysis for injury prediction.</li>
-            <li>Easy-to-use device with real-time scoring.</li>
-            <li>Track patient progress and support rehabilitation programs.</li>
-            <li>Compatible with hospital systems and electronic records.</li>
-          </ul>
-        </section>
-
-        <section className="bg-white rounded-xl shadow-lg p-8 text-center">
-          <h2 className="text-2xl font-semibold mb-4">How to Order</h2>
-          <p className="text-gray-700">
-            Contact our sales team via the Contact page or purchase from our official store. Bulk orders and institutional setups are supported.
-          </p>
-        </section>
-      </main>
-
-      <footer className="mt-16 text-gray-600 text-center">
-        &copy; 2025 Handwriting Device. All rights reserved.
-      </footer>
-    </div>
-  );
-};
-
-export default Buy;
-
+export default Buy
