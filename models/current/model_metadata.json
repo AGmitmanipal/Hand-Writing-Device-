@@ -1,0 +1,56 @@
+{
+  "model_type": "RandomForestRegressor",
+  "model_parameters": {
+    "bootstrap": true,
+    "ccp_alpha": 0.0,
+    "criterion": "squared_error",
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_leaf_nodes": null,
+    "max_samples": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 1,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 150,
+    "n_jobs": null,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "training_dataset": "data\\synthetic\\writing_probability_data.csv",
+  "training_rows": 1000,
+  "training_rows_used": 800,
+  "test_rows_used": 200,
+  "test_size": 0.2,
+  "random_state": 42,
+  "feature_columns": [
+    "ax",
+    "ay",
+    "az",
+    "gx",
+    "gy",
+    "gz"
+  ],
+  "target_column": "probability_of_writing",
+  "target_unit": "probability_scaled_to_0_100",
+  "metrics": {
+    "r2": 0.7505597754826906,
+    "mae": 0.04719707596137804,
+    "rmse": 0.05910297724621213
+  },
+  "runtime": {
+    "python": "3.11.0",
+    "numpy": "2.4.6",
+    "scipy": "1.16.2",
+    "scikit_learn": "1.7.2"
+  },
+  "data_provenance": {
+    "synthetic": true,
+    "source_notebook": "notebooks/original_training.ipynb",
+    "clinical_validation": false,
+    "warning": "Demo-only proxy. Not for medical use."
+  }
+}

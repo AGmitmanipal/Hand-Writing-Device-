@@ -20,11 +20,12 @@ const Dashboard = () => {
         e.preventDefault()
         if (form.firstName && form.lastName && form.gender) {
             try {
-                const res = await axios.post('http://localhost:3000/user', form)
-                console.log('Saved:', res.data)
+                await axios.post(`${import.meta.env.VITE_USER_API_URL || 'http://localhost:3000'}/user`, form)
             }
             catch (err) {
-                console.log(err)
+                const message = err.response?.data?.message || 'Could not save your details. Check that the user API is running.'
+                alert(message)
+                return
             }
             setForm({
                 firstName: '',

@@ -1,21 +1,27 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+
+const FIELDS = ["ax", "ay", "az", "gx", "gy", "gz"];
 
 const Model = () => {
-  const [formData, setFormData] = useState({
-    ax: "",
-    ay: "",
-    az: "",
-    gx: "",
-    gy: "",
-    gz: "",
-  });
-
+  const [formData, setFormData] = useState(
+    FIELDS.reduce((acc, field) => ({ ...acc, [field]: "" }), {})
+  );
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [modelInfo, setModelInfo] = useState(null);
+
+  useEffect(() => {
+    const apiUrl = import.meta.env.VITE_ML_API_URL || "http://localhost:5000";
+    fetch(`${apiUrl}/model`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => setModelInfo(data))
+      .catch(() => setModelInfo(null));
+  }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (error) setError(null); // clear error when user types
   };
 
   const handleSubmit = async (e) => {
@@ -24,20 +30,36 @@ const Model = () => {
     setResult(null);
     setError(null);
 
+    // Prepare payload: convert to float
+    const payload = {};
+    for (let key of FIELDS) {
+      const value = formData[key].trim();
+      if (value === "") {
+        setError(`Field ${key} cannot be empty`);
+        setLoading(false);
+        return;
+      }
+      const number = parseFloat(value);
+      if (isNaN(number)) {
+        setError(`Field ${key} must be a valid number`);
+        setLoading(false);
+        return;
+      }
+      payload[key] = number;
+    }
+
     try {
-      const response = await fetch("http://localhost:5000/predict", {
+      const apiUrl = import.meta.env.VITE_ML_API_URL || "http://localhost:5000";
+      const response = await fetch(`${apiUrl}/predict`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          Object.fromEntries(
-            Object.entries(formData).map(([k, v]) => [k, parseFloat(v) || 0])
-          )
-        ),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
+
       if (response.ok) {
-        setResult(data.ability_score);
+        setResult(data.ability_score.toFixed(2));
       } else {
         setError(data.error || "Prediction failed");
       }
@@ -50,18 +72,21 @@ const Model = () => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-900 to-blue-500 p-6 text-white relative top-15">
+    <div className="pt-20 flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-900 to-blue-500 p-6 text-white">
       <h1 className="text-3xl font-bold mb-6 text-center">Ability Score Predictor</h1>
+      {modelInfo?.data_provenance?.synthetic && (
+        <p className="mb-6 max-w-2xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm text-amber-900">
+          Demo model: trained on synthetic proxy data and not clinically validated.
+        </p>
+      )}
 
       <form
         onSubmit={handleSubmit}
         className="bg-white text-gray-800 rounded-2xl p-8 shadow-2xl w-full max-w-md"
       >
-        <h2 className="text-xl font-semibold mb-4 text-center">
-          Enter Sensor Values
-        </h2>
+        <h2 className="text-xl font-semibold mb-4 text-center">Enter Sensor Values</h2>
 
-        {["ax", "ay", "az", "gx", "gy", "gz"].map((field) => (
+        {FIELDS.map((field) => (
           <div key={field} className="mb-4">
             <label htmlFor={field} className="block font-medium mb-1 uppercase">
               {field}
@@ -73,7 +98,6 @@ const Model = () => {
               id={field}
               value={formData[field]}
               onChange={handleChange}
-              required
               className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -88,7 +112,7 @@ const Model = () => {
         </button>
       </form>
 
-      {result !== null && (
+      {result && (
         <div className="mt-6 bg-white text-blue-800 rounded-xl shadow-lg p-4 w-full max-w-sm text-center">
           <h3 className="text-xl font-semibold">Predicted Ability Score</h3>
           <p className="text-3xl font-bold mt-2">{result}</p>
@@ -105,4 +129,3 @@ const Model = () => {
 };
 
 export default Model;
-

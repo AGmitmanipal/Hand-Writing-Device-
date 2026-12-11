@@ -1,0 +1,16 @@
+node_modules
+dist
+.git
+.env
+backend/.env
+backend/__pycache__
+*.py[cod]
+.vscode
+notebooks
+data
+models/legacy
+models/current
+!models/current/
+!models/current/model.pkl
+!models/current/scaler.pkl
+!models/current/model_metadata.json

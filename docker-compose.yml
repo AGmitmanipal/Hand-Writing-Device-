@@ -1,0 +1,53 @@
+services:
+  mongodb:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.user-api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      MONGO_URI: mongodb://mongodb:27017/handInjury
+      FRONTEND_ORIGIN: http://localhost
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  ml-api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.ml-api
+    restart: unless-stopped
+    environment:
+      FRONTEND_ORIGIN: http://localhost
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.frontend
+      args:
+        VITE_ML_API_URL: http://localhost:5000
+        VITE_USER_API_URL: http://localhost:3000
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - user-api
+      - ml-api
+
+volumes:
+  mongodb-data:

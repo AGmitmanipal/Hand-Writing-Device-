@@ -11,6 +11,13 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+backend/.env
+__pycache__/
+*.py[cod]
+coverage/
+.pytest_cache/
+.ipynb_checkpoints/
 
 # Editor directories and files
 .vscode/*
